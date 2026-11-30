@@ -6,17 +6,17 @@ class FakeDatabase:
         self.media = []
 
     def add_media(self, list_id, user_id, title, medium,
-                  external_id, rating, commentary):
-
+              genre, external_id, rating, commentary):
         if list_id != 1 or user_id != 5:
-            return None
-
+             return None
+         
         self.media.append({
-            "title": title,
-            "medium": medium,
-            "rating": rating
+             "title": title,
+             "medium": medium,
+             "genre": genre,
+             "rating": rating
         })
-
+        
         return len(self.media)
 
 
@@ -40,6 +40,7 @@ def test_add_media(monkeypatch):
             json={
                 "title": "The Hunger Games",
                 "medium": "Movie",
+                "genre": "Adventure",
                 "external_id": "70160",
                 "rating": 5,
                 "commentary": "One of my favorites!"
@@ -85,8 +86,38 @@ def test_cannot_add_to_another_users_list(monkeypatch):
             json={
                 "title": "The Hunger Games",
                 "medium": "Movie",
+                "genre": "Adventure",
                 "rating": 5
             }
         )
 
     assert response.status_code == 404
+
+def test_add_horror_media(monkeypatch):
+    app = create_app()
+    app.testing = True
+
+    fake_db = FakeDatabase()
+
+    monkeypatch.setattr(
+        "contentculture.app.get_db",
+        lambda: fake_db
+    )
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 5
+
+        response = client.post(
+            "/api/lists/1/media",
+            json={
+                "title": "The Conjuring",
+                "medium": "Movie",
+                "genre": "Horror",
+                "rating": 5,
+                "commentary": "Really scary!"
+            }
+        )
+
+    assert response.status_code == 201
+    assert fake_db.media[0]["genre"] == "Horror"

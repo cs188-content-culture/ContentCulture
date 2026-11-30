@@ -58,3 +58,32 @@ def search_movies(query):
 
     # Return the movie search results
     return response.json()["results"]
+
+
+
+def get_trending():
+    """Get trending movies and TV shows from TMDB."""
+
+    token = os.environ["TMDB_READ_ACCESS_TOKEN"]
+
+    url = "https://api.themoviedb.org/3/trending/all/week"
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+    response = requests.get(
+        url,
+        headers=headers,
+        timeout=10
+    )
+
+    response.raise_for_status()
+
+    results = response.json()["results"]
+
+    # Only include movies and TV shows, not people
+    return [
+        item for item in results
+        if item.get("media_type") in ("movie", "tv")
+    ][:6]

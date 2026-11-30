@@ -3,7 +3,7 @@ from flask import Flask, abort, render_template, request, session, jsonify, redi
 from datetime import datetime
 from contentculture import auth, db
 from contentculture._constants import SECRET_ENV_FILE
-from contentculture.tmdb import search_movies, search_tv_shows
+from contentculture.tmdb import search_movies, search_tv_shows, get_trending
 from contentculture.db import get_db
 from contentculture.openlibrary import search_books
 from contentculture.rawg import search_games
@@ -172,8 +172,12 @@ def add_media_api(list_id):
     if medium not in ("Movie", "TV Show", "Book", "Game"):
         return jsonify({"message": "Invalid media type."}), 400
 
-    if genre not in ("Comedy", "Romance", "Action", "Thriller", "Adventure", "Drama", "Crime", "Mystery", "Sci-Fi", "Fantasy", "Historical", "Non-Fiction", "Holiday"):
-        return jsonify({"message": "Invalid media type."}), 400
+    if genre not in ( "Horror", "Comedy", "Romance", "Action", 
+                     "Thriller", "Adventure", "Drama", "Crime",
+                     "Mystery", "Sci-Fi", "Fantasy", "Historical",
+                     "Non-Fiction", "Holiday"
+    ):
+        return jsonify({"message": "Invalid genre."}), 400
 
     if type(rating) is not int or rating not in range(1, 6):
         return jsonify({"message": "Rating must be between 1 and 5."}), 400
@@ -238,6 +242,14 @@ def search_game_api():
     return jsonify(games)
 
 
+
+def trending_api():
+    """Return trending movies and TV shows."""
+    results = get_trending()
+    return jsonify(results)
+
+
+
 def setup_routes(app):
     app.route("/")(index)
      # Temporary route for frontend testing.
@@ -251,6 +263,7 @@ def setup_routes(app):
     app.route("/api/lists/<int:list_id>/media", methods=["POST"])(add_media_api)
     app.route("/api/search/books")(search_book_api)
     app.route("/api/search/games")(search_game_api)
+    app.route("/api/trending")(trending_api)
 
 def run_app(debug: bool = True) -> None:
     app = create_app()
