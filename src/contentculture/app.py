@@ -242,7 +242,6 @@ def search_game_api():
     return jsonify(games)
 
 
-
 def trending_api():
     """Return trending movies and TV shows."""
     results = get_trending()
@@ -265,10 +264,25 @@ def delete_list_api(list_id):
     return jsonify({"message": "List deleted successfully!"}), 200
 
 
+def delete_media_api(list_id, media_id):
+    """Delete one media item from the user's list."""
+
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"message": "Please log in first."}), 401
+
+    deleted = get_db().delete_media(list_id, media_id, user_id)
+
+    if not deleted:
+        return jsonify({"message": "Media not found."}), 404
+
+    return jsonify({"message": "Media deleted successfully!"}), 200
+
+
 
 def setup_routes(app):
     app.route("/")(index)
-     # Temporary route for frontend testing.
     app.route("/lists")(show_lists)
     app.route("/lists/<int:list_id>")(show_list_details) 
     app.route("/session-check")(check_session)
@@ -281,6 +295,8 @@ def setup_routes(app):
     app.route("/api/search/games")(search_game_api)
     app.route("/api/trending")(trending_api)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
+    app.route("/api/lists/<int:list_id>/media/<int:media_id>",
+              methods=["DELETE"])(delete_media_api)
 
 def run_app(debug: bool = True) -> None:
     app = create_app()

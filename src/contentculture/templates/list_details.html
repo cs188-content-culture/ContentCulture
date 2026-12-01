@@ -54,27 +54,42 @@
                 <option value="Book">Books</option>
                 <option value="Game">Games</option>
             </select>
+
         </div>
 
-        <!-- Media saved to this list -->
+        <!-- Container for all saved media -->
         <div class="row g-3" id="mediaContainer" data-list-id="{{ selected_list.id }}">
 
             {% for media in selected_list.media %}
-            <div class="col-md-4" data-medium="{{ media.medium }}">
-                <div class="media-card">
+            <div class="col-md-4" data-medium="{{ media.medium }}" data-media-id="{{ media.id }}">
+
+                <div class="media-card h-100">
+                    <span class="media-category">{{ media.medium }}</span>
+
                     <h5>{{ media.title }}</h5>
-                    <p>{{ media.medium }}</p>
-                    <p>Rating: {{ media.rating }}/5</p>
-                    <p>Commentary: {{ media.commentary }}</p>
+
+                    <p><strong>Genre:</strong> {{ media.genre }}</p>
+
+                    <p><strong>Rating:</strong> {{ media.rating }}/5</p>
+
+                    <p><strong>Commentary:</strong> {{ media.commentary or "None" }}</p>
+
+                    <button type="button" class="btn btn-outline-danger btn-sm delete-media-btn mt-3">
+                        Delete Media
+                    </button>
                 </div>
             </div>
             {% endfor %}
 
+            {% if not selected_list.media %}
+            <p id="emptyMediaMessage" class="text-light">
+                This list is empty. Add some media to get started!
+            </p>
+            {% endif %}
+
         </div>
 
-
     </main>
-
 
     <!-- Add Media popup -->
     {% include "add_media_modal.html" %}

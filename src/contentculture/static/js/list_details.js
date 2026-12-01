@@ -159,6 +159,7 @@ addMediaForm.addEventListener("submit", async function (event) {
         : null;
 
     // Send the media information to Flask
+    let savedMediaId;
     try {
         const response = await fetch(`/api/lists/${listId}/media`, {
             method: "POST",
@@ -182,6 +183,8 @@ addMediaForm.addEventListener("submit", async function (event) {
             return;
         }
 
+        savedMediaId = result.id;
+
     } catch (error) {
         console.error(error);
         alert("Could not connect to the server.");
@@ -191,22 +194,23 @@ addMediaForm.addEventListener("submit", async function (event) {
     // Create a new column for the media card
     const column = document.createElement("div");
     column.className = "col-md-4";
-    // Store the media category for filtering
+    column.dataset.mediaId = savedMediaId;
     column.dataset.medium = medium;
 
     // Create the card
     const card = document.createElement("div");
-    card.className = "media-card";
+    card.className = "media-card h-100";
 
     // Add the media information
     const titleElement = document.createElement("h5");
     titleElement.textContent = title;
 
-    const mediumElement = document.createElement("p");
+    const mediumElement = document.createElement("span");
+    mediumElement.className = "media-category";
     mediumElement.textContent = medium;
 
     const genreElement = document.createElement("p");
-    genreElement.textContent = genre;
+    genreElement.textContent = "Genre: " + genre;
 
     const ratingElement = document.createElement("p");
     ratingElement.textContent = "Rating: " + rating + "/5";
@@ -221,8 +225,20 @@ addMediaForm.addEventListener("submit", async function (event) {
     card.appendChild(ratingElement);
     card.appendChild(commentaryElement);
 
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className =
+        "btn btn-outline-danger btn-sm delete-media-btn mt-3";
+    deleteButton.textContent = "Delete Media";
+
+    card.appendChild(deleteButton);
+
     // Add the card to the page
     column.appendChild(card);
+
+    // Remove the empty-list message if one exists
+    document.getElementById("emptyMediaMessage")?.remove();
+
     mediaContainer.appendChild(column);
 
     // Apply the selected filter to the new card
@@ -233,7 +249,7 @@ addMediaForm.addEventListener("submit", async function (event) {
     }
 
     // Update the number of items
-    const count = mediaContainer.children.length;
+    const count = mediaContainer.querySelectorAll("[data-media-id]").length;
     document.getElementById("mediaCount").textContent = count + " items";
 
     // Clear the form
@@ -244,7 +260,9 @@ addMediaForm.addEventListener("submit", async function (event) {
 
 
     // Show a success message
-    document.getElementById("mediaSuccess").classList.remove("d-none");
+    const success = document.getElementById("mediaSuccess");
+    success.textContent = "Media added successfully!";
+    success.classList.remove("d-none");
 
     searchMovieButton.textContent = "Search Movies";
 
@@ -269,7 +287,9 @@ mediaFilter.addEventListener("change", function () {
     const selectedCategory = mediaFilter.value;
 
     // Find all media cards
-    const mediaCards = document.querySelectorAll("#mediaContainer > div");
+    const mediaCards = document.querySelectorAll(
+        "#mediaContainer > [data-media-id]"
+    );
 
     // Check the category of each card
     mediaCards.forEach(function (card) {
@@ -282,4 +302,81 @@ mediaFilter.addEventListener("change", function () {
             card.classList.add("d-none");
         }
     });
+});
+
+
+// Handle Delete Media button clicks
+const mediaContainer = document.getElementById("mediaContainer");
+
+mediaContainer.addEventListener("click", async function (event) {
+    const deleteButton = event.target.closest(".delete-media-btn");
+
+    if (!deleteButton) {
+        return;
+    }
+
+    // Find the selected media and list
+    const mediaCard = deleteButton.closest("[data-media-id]");
+    const mediaId = mediaCard.dataset.mediaId;
+    const listId = mediaContainer.dataset.listId;
+    const title = mediaCard.querySelector("h5").textContent;
+
+    // Confirm before deleting
+    const confirmed = confirm(
+        `Are you sure you want to remove "${title}" from this list?`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Deleting...";
+
+    try {
+        const response = await fetch(
+            `/api/lists/${listId}/media/${mediaId}`,
+            { method: "DELETE" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Could not delete media.");
+            return;
+        }
+
+        // Remove the card after Flask confirms deletion
+        mediaCard.remove();
+
+        // Update the item count
+        const count = mediaContainer.querySelectorAll("[data-media-id]").length;
+        document.getElementById("mediaCount").textContent =
+            count + " items";
+
+        if (count === 0 && !document.getElementById("emptyMediaMessage")) {
+            const emptyMessage = document.createElement("p");
+            emptyMessage.id = "emptyMediaMessage";
+            emptyMessage.className = "text-light";
+            emptyMessage.textContent =
+                "This list is empty. Add some media to get started!";
+
+            mediaContainer.appendChild(emptyMessage);
+        }
+
+        // Display success message
+        const success = document.getElementById("mediaSuccess");
+        success.textContent = "Media deleted successfully!";
+        success.classList.remove("d-none");
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not connect to the server.");
+
+    } finally {
+        if (mediaCard.isConnected) {
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Delete Media";
+        }
+    }
 });

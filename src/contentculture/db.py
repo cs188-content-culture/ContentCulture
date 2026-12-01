@@ -262,6 +262,61 @@ class Database:
             for row in rows
         ]
     
+    def delete_media(self, list_id, media_id, user_id):
+        """Remove one media item from a list owned by the user."""
+
+        try:
+            with self.connection.cursor() as cursor:
+                # Check that the media belongs to this user's list
+                cursor.execute(
+                    """
+                    SELECT 1
+                    FROM ListItems
+                    JOIN Lists ON ListItems.listid = Lists.listid
+                    JOIN Media ON ListItems.mediaid = Media.mediaid
+                    WHERE Lists.listid = ?
+                    AND ListItems.mediaid = ?
+                    AND Lists.userid = ?
+                    AND Media.userid = ?
+                    """,
+                    (list_id, media_id, user_id, user_id)
+                )
+
+                if cursor.fetchone() is None:
+                    return False
+
+                # Remove the media from this list
+                cursor.execute(
+                    """
+                    DELETE FROM ListItems
+                    WHERE listid = ? AND mediaid = ?
+                    """,
+                    (list_id, media_id)
+                )
+
+                # Delete the media record only if no list uses it
+                cursor.execute(
+                    """
+                    DELETE FROM Media
+                    WHERE mediaid = ?
+                    AND userid = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM ListItems
+                        WHERE ListItems.mediaid = Media.mediaid
+                    )
+                    """,
+                    (media_id, user_id)
+                )
+
+            self.connection.commit()
+            return True
+
+        except Exception:
+            self.connection.rollback()
+            raise
+
+    
 def get_db() -> Database:
     """Return this request's Database, connecting on first use."""
     # `g` is Flask's per-request storage (remember it from the API activity?).

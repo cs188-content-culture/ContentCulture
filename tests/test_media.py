@@ -18,6 +18,19 @@ class FakeDatabase:
         })
         
         return len(self.media)
+    
+    def delete_media(self, list_id, media_id, user_id):
+        """Simulate deleting media from a user's list."""
+
+        if list_id != 1 or user_id != 5:
+            return False
+
+        if media_id < 1 or media_id > len(self.media):
+            return False
+
+        self.media[media_id - 1] = None
+        return True
+
 
 
 def test_add_media(monkeypatch):
@@ -121,3 +134,66 @@ def test_add_horror_media(monkeypatch):
 
     assert response.status_code == 201
     assert fake_db.media[0]["genre"] == "Horror"
+
+
+def test_delete_own_media(monkeypatch):
+    app = create_app()
+    app.testing = True
+
+    fake_db = FakeDatabase()
+
+    # Add a sample media item
+    fake_db.add_media(
+        1, 5, "The Hunger Games", "Movie",
+        "Adventure", "70160", 5, "Great movie!"
+    )
+
+    monkeypatch.setattr(
+        "contentculture.app.get_db",
+        lambda: fake_db
+    )
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 5
+
+        response = client.delete("/api/lists/1/media/1")
+
+    assert response.status_code == 200
+    assert fake_db.media[0] is None
+
+
+def test_cannot_delete_another_users_media(monkeypatch):
+    app = create_app()
+    app.testing = True
+
+    fake_db = FakeDatabase()
+
+    fake_db.add_media(
+        1, 5, "The Hunger Games", "Movie",
+        "Adventure", "70160", 5, "Great movie!"
+    )
+
+    monkeypatch.setattr(
+        "contentculture.app.get_db",
+        lambda: fake_db
+    )
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 10
+
+        response = client.delete("/api/lists/1/media/1")
+
+    assert response.status_code == 404
+    assert fake_db.media[0] is not None
+
+
+def test_delete_media_requires_login():
+    app = create_app()
+    app.testing = True
+
+    with app.test_client() as client:
+        response = client.delete("/api/lists/1/media/1")
+
+    assert response.status_code == 401
