@@ -134,15 +134,23 @@ def create_list_api():
     if not name or len(name) > 100 or len(description) > 255:
         return jsonify({"message": "Invalid list name or description."}), 400
 
+    is_public = data.get("is_public", False)
+
+    if not isinstance(is_public, bool):
+        return jsonify({"message": "Invalid visibility setting."}), 400
+
     # Save the list to the database
     db = get_db()
-    list_id = db.add_list(user_id, name, description)
+    list_id = db.add_list(
+        user_id, name, description, is_public
+    )
 
     return jsonify({
         "message": "List created successfully!",
         "id": list_id,
         "name": name,
-        "description": description
+        "description": description,
+        "is_public": is_public
     }), 201
 
 
@@ -280,6 +288,37 @@ def delete_media_api(list_id, media_id):
     return jsonify({"message": "Media deleted successfully!"}), 200
 
 
+def change_list_visibility_api(list_id):
+    """Only the list owner can change visibility."""
+    user_id = session.get("user_id")
+    if user_id is None:
+        return jsonify({"message": "Please log in first."}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or type(data.get("is_public")) is not bool:
+        return jsonify({"message": "Visibility must be true or false."}), 400
+
+    is_public = data["is_public"]
+    if not get_db().set_list_visibility(list_id, user_id, is_public):
+        return jsonify({"message": "List not found."}), 404
+
+    return jsonify({"message": "Visibility updated successfully!",
+                    "is_public": is_public}), 200
+
+
+def show_public_lists():
+    """Show lists that their owners have shared publicly."""
+    lists = get_db().get_public_lists()
+    return render_template("public_lists.html", lists=lists)
+
+
+def show_public_list_details(list_id):
+    """Read-only details: never uses the owner's edit routes."""
+    selected_list = get_db().get_public_list(list_id)
+    if selected_list is None:
+        abort(404)
+    return render_template("public_list_details.html", selected_list=selected_list)
+
 
 def setup_routes(app):
     app.route("/")(index)
@@ -297,6 +336,10 @@ def setup_routes(app):
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>",
               methods=["DELETE"])(delete_media_api)
+    app.route("/explore")(show_public_lists)
+    app.route("/public/lists/<int:list_id>")(show_public_list_details)
+    app.route("/api/lists/<int:list_id>/visibility",
+              methods=["PATCH"])(change_list_visibility_api)
 
 def run_app(debug: bool = True) -> None:
     app = create_app()

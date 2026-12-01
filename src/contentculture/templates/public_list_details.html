@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Public List - Content Culture</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% include "navbar.html" %}
+    <main class="container py-5">
+        <a href="/explore" class="btn btn-outline-light mb-4">Back to Explore</a>
+        <h1>{{ selected_list.name }}</h1>
+        <p class="lead">{{ selected_list.description }}</p>
+        <p><span class="media-category">Public · Read only</span></p>
+        <p>{{ selected_list.media|length }} items</p>
+        <div class="row g-3">
+            {% for media in selected_list.media %}
+            <div class="col-md-4">
+                <div class="media-card h-100">
+                    <span class="media-category">{{ media.medium }}</span>
+                    <h5>{{ media.title }}</h5>
+                    <p><strong>Genre:</strong> {{ media.genre }}</p>
+                    <p><strong>Rating:</strong> {{ media.rating }}/5</p>
+                    <p><strong>Commentary:</strong> {{ media.commentary or "None" }}</p>
+                </div>
+            </div>
+            {% else %}
+            <p>This list is empty.</p>
+            {% endfor %}
+        </div>
+    </main>
+</body>
+</html>

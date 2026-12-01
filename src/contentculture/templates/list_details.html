@@ -31,7 +31,7 @@
             <h1>{{ selected_list.name }}</h1>
             <p class="lead">{{ selected_list.description }}</p>
             <p id="mediaCount">{{ selected_list.media|length }} items</p>
-
+            <p>Visibility: <strong>{{ "Public" if selected_list.is_public else "Private" }}</strong></p>
 
             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addMediaModal">
                 + Add Media

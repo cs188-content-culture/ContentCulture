@@ -73,16 +73,16 @@ class Database:
             row = cursor.fetchone()
         return row if row else None
 
-    def add_list(self, user_id, name, description):
+    def add_list(self, user_id, name, description, is_public=False):
         """Save a new list and return its ID."""
         with self.connection.cursor() as cursor:
             cursor.execute(
                 """
-                INSERT INTO Lists (userid, title, description)
+                INSERT INTO Lists (userid, title, description, is_public)
                 OUTPUT INSERTED.listid
                 VALUES (?, ?, ?)
                 """,
-                (user_id, name, description)
+                (user_id, name, description, int(is_public))
             )
 
             list_id = cursor.fetchone()[0]
@@ -138,7 +138,7 @@ class Database:
         with self.connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT listid, title, description
+                SELECT listid, title, description, is_public
                 FROM Lists
                 WHERE userid = ?
                 ORDER BY listid DESC
@@ -151,7 +151,9 @@ class Database:
             {
                 "id": row[0],
                 "name": row[1],
-                "description": row[2]
+                "description": row[2],
+                "is_public": bool(row[3])
+                
             }
             for row in rows
         ]
@@ -160,7 +162,7 @@ class Database:
         with self.connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT listid, title, description
+                SELECT listid, title, description, is_public
                 FROM Lists
                 WHERE listid = ? AND userid = ?
                 """,
@@ -176,9 +178,82 @@ class Database:
             "id": row[0],
             "name": row[1],
             "description": row[2],
+            "is_public": bool(row[3]),
             "media": self.get_media(list_id, user_id)
         }
+    
+    def set_list_visibility(self, list_id, user_id, is_public):
+        """Only the owner can change a list's visibility."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE Lists
+                SET is_public = ?
+                OUTPUT INSERTED.listid
+                WHERE listid = ? AND userid = ?
+                """,
+                (int(is_public), list_id, user_id)
+            )
+            updated = cursor.fetchone() is not None
+        self.connection.commit()
+        return updated
 
+    def get_public_lists(self):
+        """Return only lists their owners chose to make public."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT listid, title, description
+                FROM Lists
+                WHERE is_public = 1
+                ORDER BY listid DESC
+                """
+            )
+            rows = cursor.fetchall()
+        return [
+            {"id": row[0], "name": row[1], "description": row[2]}
+            for row in rows
+        ]
+
+    def get_public_list(self, list_id):
+        """Read a public list and its media without granting edit permissions."""
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT listid, title, description
+                FROM Lists
+                WHERE listid = ? AND is_public = 1
+                """,
+                (list_id,)
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return None
+
+            cursor.execute(
+                """
+                SELECT Media.mediaid, Media.title, Media.medium, Media.genre,
+                       Media.rating, Media.commentary
+                FROM ListItems
+                JOIN Media ON ListItems.mediaid = Media.mediaid
+                JOIN Lists ON ListItems.listid = Lists.listid
+                WHERE Lists.listid = ? AND Lists.is_public = 1
+                ORDER BY ListItems.ID DESC
+                """,
+                (list_id,)
+            )
+            media_rows = cursor.fetchall()
+
+        return {
+            "id": row[0],
+            "name": row[1],
+            "description": row[2],
+            "media": [
+                {"id": m[0], "title": m[1], "medium": m[2],
+                 "genre": m[3], "rating": m[4], "commentary": m[5]}
+                for m in media_rows
+            ]
+        }
 
     def add_media(self, list_id, user_id, title, medium, genre, external_id, rating, commentary):
         """Add media to a list owned by the user."""

@@ -23,6 +23,24 @@
                         <textarea class="form-control" id="listDescription" rows="3"></textarea>
                     </div>
 
+                    <!-- List visibility -->
+                    <div class="mb-3">
+                        <label for="listVisibility" class="form-label">
+                            List Visibility
+                        </label>
+
+                        <select id="listVisibility" class="form-select">
+                            <option value="private" selected>Private</option>
+                            <option value="public">Public</option>
+                        </select>
+
+                        <div class="form-text">
+                            Public lists can be viewed by others.
+                            Private lists are only visible to you.
+                        </div>
+                    </div>
+
+
                     <button type="submit" class="btn btn-primary">Create List</button>
 
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">

@@ -8,6 +8,7 @@ createListForm.addEventListener("submit", async function (event) {
     // Get the information entered by the user
     const name = document.getElementById("listName").value.trim();
     const description = document.getElementById("listDescription").value.trim();
+    const isPublic = document.getElementById("listVisibility").value === "public";
 
     if (!name) {
         return;
@@ -22,7 +23,8 @@ createListForm.addEventListener("submit", async function (event) {
             },
             body: JSON.stringify({
                 name: name,
-                description: description
+                description: description,
+                is_public: isPublic
             })
         });
 
@@ -43,11 +45,20 @@ createListForm.addEventListener("submit", async function (event) {
         newCard.innerHTML = `
         <div class="media-card h-100">
         <a href="/lists/${result.id}" class="text-decoration-none">
-            <span class="media-category">My List</span>
+            <span class="media-category"></span>
             <h5></h5>
             <p class="list-description"></p>
             <p>View List</p>
         </a>
+
+        <div class="mt-3">
+            <label class="form-label">Visibility</label>
+            <select class="form-select form-select-sm list-visibility"
+                    aria-label="List visibility">
+                <option value="private">Private</option>
+                <option value="public">Public</option>
+            </select>
+        </div>
 
         <button type="button"
                 class="btn btn-outline-danger btn-sm delete-list-btn mt-3">
@@ -60,6 +71,16 @@ createListForm.addEventListener("submit", async function (event) {
         newCard.querySelector("h5").textContent = result.name;
         newCard.querySelector(".list-description").textContent =
             result.description;
+
+        // Display whether the list is public or private
+        const visibilityLabel = newCard.querySelector(".media-category");
+
+        visibilityLabel.textContent = result.is_public
+            ? "Public"
+            : "Private";
+
+        newCard.querySelector(".list-visibility").value =
+            result.is_public ? "public" : "private";
 
         // Display the new list
         document.getElementById("listsContainer").appendChild(newCard);
@@ -147,5 +168,41 @@ listsContainer.addEventListener("click", async function (event) {
             deleteButton.disabled = false;
             deleteButton.textContent = "Delete List";
         }
+    }
+});
+
+// Handle visibility changes for existing and newly created cards
+listsContainer.addEventListener("change", async function (event) {
+    if (!event.target.matches(".list-visibility")) return;
+
+    const select = event.target;
+    const card = select.closest("[data-list-id]");
+    const label = card.querySelector(".media-category");
+    const previous = label.textContent.trim() === "Public" ? "public" : "private";
+    const isPublic = select.value === "public";
+    select.disabled = true;
+
+    try {
+        const response = await fetch(`/api/lists/${card.dataset.listId}/visibility`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ is_public: isPublic })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            alert(result.message || "Could not update visibility.");
+            select.value = previous;
+            return;
+        }
+        label.textContent = result.is_public ? "Public" : "Private";
+        const success = document.getElementById("listSuccess");
+        success.textContent = "List visibility updated successfully!";
+        success.classList.remove("d-none");
+    } catch (error) {
+        console.error(error);
+        select.value = previous;
+        alert("Could not connect to the server.");
+    } finally {
+        select.disabled = false;
     }
 });
