@@ -80,7 +80,7 @@ class Database:
                 """
                 INSERT INTO Lists (userid, title, description, is_public)
                 OUTPUT INSERTED.listid
-                VALUES (?, ?, ?)
+                VALUES (?, ?, ?, ?)
                 """,
                 (user_id, name, description, int(is_public))
             )
