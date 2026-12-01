@@ -50,21 +50,26 @@
         <!-- List cards -->
         <div class="row g-3" id="listsContainer">
 
+
             {% for list in lists %}
-            <div class="col-md-4">
-                <a href="/lists/{{ list.id }}" class="text-decoration-none">
-                    <div class="media-card">
+            <div class="col-md-4" data-list-id="{{ list.id }}">
+                <div class="media-card h-100">
+
+                    <a href="/lists/{{ list.id }}" class="text-decoration-none">
                         <span class="media-category">My List</span>
-
                         <h5>{{ list.name }}</h5>
-
                         <p>{{ list.description or "" }}</p>
-
                         <p>View List</p>
-                    </div>
-                </a>
+                    </a>
+
+                    <button type="button" class="btn btn-outline-danger btn-sm delete-list-btn mt-3">
+                        Delete List
+                    </button>
+
+                </div>
             </div>
             {% endfor %}
+
 
         </div>
     </main>

@@ -90,6 +90,51 @@ class Database:
         self.connection.commit()
         return list_id
 
+    
+def delete_list(self, list_id, user_id):
+    """Delete a list owned by the logged-in user."""
+
+    try:
+        with self.connection.cursor() as cursor:
+            # Check that this user owns the list
+            cursor.execute(
+                """
+                SELECT listid
+                FROM Lists
+                WHERE listid = ? AND userid = ?
+                """,
+                (list_id, user_id)
+            )
+
+            if cursor.fetchone() is None:
+                return False
+
+            # Remove items connected to this list
+            cursor.execute(
+                """
+                DELETE FROM ListItems
+                WHERE listid = ?
+                """,
+                (list_id,)
+            )
+
+            # Delete the list itself
+            cursor.execute(
+                """
+                DELETE FROM Lists
+                WHERE listid = ? AND userid = ?
+                """,
+                (list_id, user_id)
+            )
+
+        self.connection.commit()
+        return True
+
+    except Exception:
+        self.connection.rollback()
+        raise
+    
+
     def get_lists(self, user_id):
         with self.connection.cursor() as cursor:
             cursor.execute(

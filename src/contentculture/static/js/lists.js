@@ -34,32 +34,44 @@ createListForm.addEventListener("submit", async function (event) {
             return;
         }
 
+
         // Create a card using the saved list information
         const newCard = document.createElement("div");
         newCard.className = "col-md-4";
+        newCard.dataset.listId = result.id;
 
         newCard.innerHTML = `
-            <a href="/lists/${result.id}" class="text-decoration-none">
-                <div class="media-card">
-                    <span class="media-category">Empty List</span>
-                    <h5></h5>
-                    <p></p>
-                    <p>0 items</p>
-                </div>
-            </a>
-        `;
+        <div class="media-card h-100">
+        <a href="/lists/${result.id}" class="text-decoration-none">
+            <span class="media-category">My List</span>
+            <h5></h5>
+            <p class="list-description"></p>
+            <p>View List</p>
+        </a>
 
-        // Add the list information safely
+        <button type="button"
+                class="btn btn-outline-danger btn-sm delete-list-btn mt-3">
+            Delete List
+        </button>
+    </div>
+    `;
+
+        // Add the user's information safely
         newCard.querySelector("h5").textContent = result.name;
-        newCard.querySelector("p").textContent = result.description;
+        newCard.querySelector(".list-description").textContent =
+            result.description;
 
+        // Display the new list
         document.getElementById("listsContainer").appendChild(newCard);
+
 
         // Clear the form
         createListForm.reset();
 
         // Show the success message
-        document.getElementById("listSuccess").classList.remove("d-none");
+        const success = document.getElementById("listSuccess");
+        success.textContent = "List created successfully!";
+        success.classList.remove("d-none");
 
         // Close the modal
         const modalElement = document.getElementById("createListModal");
@@ -72,5 +84,68 @@ createListForm.addEventListener("submit", async function (event) {
     } catch (error) {
         console.error(error);
         alert("Could not connect to the server.");
+    }
+});
+
+
+// Find the container holding all list cards
+const listsContainer = document.getElementById("listsContainer");
+
+// Handle Delete List button clicks
+listsContainer.addEventListener("click", async function (event) {
+    const deleteButton = event.target.closest(".delete-list-btn");
+
+    // Ignore clicks that are not on a Delete button
+    if (!deleteButton) {
+        return;
+    }
+
+    // Find the list card and its ID
+    const listCard = deleteButton.closest("[data-list-id]");
+    const listId = listCard.dataset.listId;
+    const listName = listCard.querySelector("h5").textContent;
+
+    // Ask the user to confirm before deleting
+    const confirmed = confirm(
+        `Are you sure you want to delete "${listName}"? This cannot be undone.`
+    );
+
+    if (!confirmed) {
+        return;
+    }
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = "Deleting...";
+
+    try {
+        const response = await fetch(`/api/lists/${listId}`, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Could not delete list.");
+            return;
+        }
+
+        // Remove the card only after Flask confirms deletion
+        listCard.remove();
+
+        // Show the success message
+        const success = document.getElementById("listSuccess");
+        success.textContent = "List deleted successfully!";
+        success.classList.remove("d-none");
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not connect to the server.");
+
+    } finally {
+        // Reset the button if the card still exists
+        if (listCard.isConnected) {
+            deleteButton.disabled = false;
+            deleteButton.textContent = "Delete List";
+        }
     }
 });

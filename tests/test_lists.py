@@ -139,3 +139,57 @@ def test_cannot_view_another_users_list(monkeypatch):
         response = client.get("/lists/1")
 
     assert response.status_code == 404
+
+
+def test_delete_own_list(monkeypatch):
+    app = create_app()
+    app.testing = True
+
+    class FakeDatabase:
+        def delete_list(self, list_id, user_id):
+            return list_id == 1 and user_id == 5
+
+    monkeypatch.setattr(
+        "contentculture.app.get_db",
+        lambda: FakeDatabase()
+    )
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 5
+
+        response = client.delete("/api/lists/1")
+
+    assert response.status_code == 200
+
+
+def test_cannot_delete_another_users_list(monkeypatch):
+    app = create_app()
+    app.testing = True
+
+    class FakeDatabase:
+        def delete_list(self, list_id, user_id):
+            return list_id == 1 and user_id == 5
+
+    monkeypatch.setattr(
+        "contentculture.app.get_db",
+        lambda: FakeDatabase()
+    )
+
+    with app.test_client() as client:
+        with client.session_transaction() as session:
+            session["user_id"] = 10
+
+        response = client.delete("/api/lists/1")
+
+    assert response.status_code == 404
+
+
+def test_delete_list_requires_login():
+    app = create_app()
+    app.testing = True
+
+    with app.test_client() as client:
+        response = client.delete("/api/lists/1")
+
+    assert response.status_code == 401

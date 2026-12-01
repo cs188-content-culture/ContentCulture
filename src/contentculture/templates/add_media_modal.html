@@ -37,8 +37,11 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="mediaGenre" class="form-label">Genre</label>
-                        <select class="form-select" id="mediaGenre">
+                        <label for="mediaGenre" class="form-label">
+                            Genre <span class="text-danger">*</span>
+                        </label>
+
+                        <select class="form-select" id="mediaGenre" required>
                             <option value="" selected disabled>Select a genre</option>
                             <option value="Horror">Horror</option>
                             <option value="Comedy">Comedy</option>
@@ -78,6 +81,10 @@
                     <button type="submit" class="btn btn-primary">
                         Add to List
                     </button>
+
+                    <p class="small text-muted">
+                        <span class="text-danger">*</span> Required fields
+                    </p>
 
                 </form>
             </div>
