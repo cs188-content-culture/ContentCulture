@@ -250,6 +250,11 @@ def search_game_api():
     return jsonify(games)
 
 
+def trending_public_lists_api():
+    """Public list showcase. More saved media items rank first; newest breaks ties."""
+    return jsonify(get_db().get_trending_public_lists())
+
+
 def trending_api():
     """Return trending movies and TV shows."""
     results = get_trending()
@@ -333,6 +338,7 @@ def setup_routes(app):
     app.route("/api/search/books")(search_book_api)
     app.route("/api/search/games")(search_game_api)
     app.route("/api/trending")(trending_api)
+    app.route("/api/trending/lists")(trending_public_lists_api)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>",
               methods=["DELETE"])(delete_media_api)

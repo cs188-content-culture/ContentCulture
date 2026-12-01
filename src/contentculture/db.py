@@ -198,6 +198,31 @@ class Database:
         self.connection.commit()
         return updated
 
+    def get_trending_public_lists(self):
+        """Feature public lists ordered by item count, then by most recent ID.
+        Can't do it by measure of views or likes yet, until database has those. """
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT TOP (12)
+                    Lists.listid, Lists.title, Lists.description,
+                    COUNT(ListItems.mediaid) AS media_count
+                FROM Lists
+                LEFT JOIN ListItems ON Lists.listid = ListItems.listid
+                WHERE Lists.is_public = 1
+                GROUP BY Lists.listid, Lists.title, Lists.description
+                ORDER BY COUNT(ListItems.mediaid) DESC, Lists.listid DESC
+                """
+            )
+            rows = cursor.fetchall()
+
+        return [
+            {"id": row[0], "name": row[1], "description": row[2],
+             "media_count": row[3]}
+            for row in rows
+        ]
+    
+
     def get_public_lists(self):
         """Return only lists their owners chose to make public."""
         with self.connection.cursor() as cursor:
