@@ -1,5 +1,5 @@
 from dotenv import find_dotenv, load_dotenv
-from flask import Flask, abort, render_template, request, session, jsonify, redirect, current_app
+from flask import Flask, abort, render_template, request, session, jsonify, redirect
 from datetime import datetime
 from contentculture import auth, db
 from contentculture._constants import SECRET_ENV_FILE
@@ -249,26 +249,6 @@ def trending_api():
     return jsonify(results)
 
 
-def preview_list_details():
-    """Local frontend preview using sample data."""
-
-    if not current_app.debug:
-        abort(404)
-
-    sample_list = {
-        "id": 1,
-        "name": "Frontend Test List",
-        "description": "Testing the Add Media interface.",
-        "media": []
-    }
-
-    return render_template(
-        "list_details.html",
-        selected_list=sample_list
-    )
-
-
-
 def delete_list_api(list_id):
     """Delete a list owned by the logged-in user."""
 
@@ -300,7 +280,6 @@ def setup_routes(app):
     app.route("/api/search/books")(search_book_api)
     app.route("/api/search/games")(search_game_api)
     app.route("/api/trending")(trending_api)
-    app.route("/preview/list")(preview_list_details)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
 
 def run_app(debug: bool = True) -> None:
