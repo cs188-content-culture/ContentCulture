@@ -255,6 +255,21 @@ def trending_public_lists_api():
     return jsonify(get_db().get_trending_public_lists())
 
 
+
+def recent_public_media_api():
+    """Return recently added books or games from public lists."""
+
+    medium = request.args.get("medium", "").strip()
+
+    if medium not in ("Book", "Game"):
+        return jsonify({"message": "Invalid media type."}), 400
+
+    media = get_db().get_recent_public_media(medium)
+
+    return jsonify(media)
+
+
+
 def trending_api():
     """Return trending movies and TV shows."""
     results = get_trending()
@@ -339,6 +354,7 @@ def setup_routes(app):
     app.route("/api/search/games")(search_game_api)
     app.route("/api/trending")(trending_api)
     app.route("/api/trending/lists")(trending_public_lists_api)
+    app.route("/api/discover")(recent_public_media_api)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>",
               methods=["DELETE"])(delete_media_api)

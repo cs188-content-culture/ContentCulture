@@ -221,7 +221,41 @@ class Database:
              "media_count": row[3]}
             for row in rows
         ]
-    
+
+
+    def get_recent_public_media(self, medium):
+        """Get recently added books or games from public lists."""
+
+        if medium not in ("Book", "Game"):
+            return []
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT TOP (8)
+                    Media.title,
+                    Media.medium
+                FROM ListItems
+                JOIN Lists
+                    ON ListItems.listid = Lists.listid
+                JOIN Media
+                    ON ListItems.mediaid = Media.mediaid
+                WHERE Lists.is_public = 1
+                    AND Media.medium = ?
+                ORDER BY ListItems.ID DESC
+                """,
+                (medium,)
+            )
+
+            rows = cursor.fetchall()
+
+        return [
+            {
+                "title": row[0],
+                "medium": row[1]
+            }
+            for row in rows
+        ]    
 
     def get_public_lists(self):
         """Return only lists their owners chose to make public."""

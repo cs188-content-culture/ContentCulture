@@ -18,7 +18,6 @@
 <body>
   <!-- Navigation bar -->
   {% include "navbar.html" %}
-  </nav>
 
   <main class="container">
 
@@ -38,31 +37,52 @@
 
     </section>
 
-    <!-- Trending section -->
 
-    <section class="my-5" aria-labelledby="trending-media-heading">
+    <!-- Discover Media section -->
+    <section class="my-5" aria-labelledby="discover-media-heading">
+
       <div class="carousel-heading">
         <div>
-          <h2 id="trending-media-heading">Trending This Week</h2>
-          <p class="text-muted">Discover trending movies and TV shows.</p>
+          <h2 id="discover-media-heading">Discover Media</h2>
+          <p class="text-muted">
+            Explore movies, TV shows, books, and video games.
+          </p>
         </div>
-        <div class="carousel-controls" aria-label="Trending media controls">
+
+        <!-- Carousel arrows -->
+        <div class="carousel-controls" aria-label="Discover media controls">
           <button class="carousel-arrow" type="button" data-carousel-prev="trendingMedia"
-            aria-label="Scroll trending media left">&#8592;</button>
+            aria-label="Previous media category">&#8592;</button>
+
           <button class="carousel-arrow" type="button" data-carousel-next="trendingMedia"
-            aria-label="Scroll trending media right">&#8594;</button>
+            aria-label="Next media category">&#8594;</button>
         </div>
       </div>
-      <div id="trendingMedia" class="content-carousel" role="region" aria-label="Trending movies and TV shows"
-        tabindex="0">
-        <p>Loading trending media...</p>
+
+      <!-- Current category -->
+      <h3 id="discoverCategoryTitle" class="h5 mb-3">
+        Movies
+      </h3>
+
+      <!-- Media cards -->
+      <div id="trendingMedia" class="content-carousel" role="region"
+        aria-label="Discover movies, TV shows, books, and games" tabindex="0">
+
+        <p>Loading media...</p>
       </div>
+
+      <!-- Carousel indicators -->
       <div class="carousel-indicators-custom" data-carousel-dots="trendingMedia"
-        aria-label="Trending media slide indicators"></div>
-      <p class="small mt-3">Data provided by
+        aria-label="Discover media category indicators">
+      </div>
+
+      <p class="small mt-3" id="discoverMediaSource">
+        Movie and TV data provided by
         <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.
       </p>
+
     </section>
+
 
     <section class="my-5" aria-labelledby="trending-lists-heading">
       <div class="carousel-heading">
@@ -99,6 +119,7 @@
   <!-- Login and registration -->
   <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
   <script src="{{ url_for('static', filename='js/trending.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/discover_media.js') }}" defer></script>
 </body>
 
 </html>

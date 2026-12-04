@@ -145,51 +145,8 @@ function setupCarousel(id) {
     };
 }
 
-const initializeMediaCarousel = setupCarousel('trendingMedia');
 const initializeListsCarousel = setupCarousel('trendingLists');
 
-async function loadTrendingMedia() {
-    const viewport = document.getElementById('trendingMedia');
-    if (!viewport) return;
-    try {
-        const response = await fetch('/api/trending');
-        if (!response.ok) throw new Error(`Trending media: ${response.status}`);
-        const items = await response.json();
-        if (!Array.isArray(items)) throw new Error('Unexpected trending-media response');
-        viewport.replaceChildren();
-        if (!items.length) {
-            viewport.textContent = 'No trending media available.';
-            initializeMediaCarousel();
-            return;
-        }
-        for (const item of items) {
-            const column = document.createElement('div');
-            column.className = 'carousel-card';
-            const card = document.createElement('div');
-            card.className = 'media-card';
-            if (item.poster_path && /^\/[a-zA-Z0-9_/.-]+$/.test(item.poster_path)) {
-                const poster = document.createElement('img');
-                poster.src = 'https://image.tmdb.org/t/p/w342' + item.poster_path;
-                poster.alt = item.title || item.name || 'Trending media poster';
-                poster.className = 'carousel-poster';
-                poster.loading = 'lazy';
-                card.appendChild(poster);
-            }
-            const title = document.createElement('h5');
-            title.textContent = item.title || item.name || 'Untitled';
-            const medium = document.createElement('p');
-            medium.textContent = item.media_type === 'movie' ? 'Movie' : 'TV Show';
-            card.append(title, medium);
-            column.appendChild(card);
-            viewport.appendChild(column);
-        }
-        initializeMediaCarousel();
-    } catch (error) {
-        console.error(error);
-        viewport.textContent = 'Trending media is unavailable right now.';
-        initializeMediaCarousel();
-    }
-}
 
 async function loadTrendingLists() {
     const viewport = document.getElementById('trendingLists');
@@ -268,5 +225,4 @@ async function loadTrendingLists() {
     }
 }
 
-loadTrendingMedia();
 loadTrendingLists();
