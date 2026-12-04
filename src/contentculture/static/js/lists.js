@@ -206,3 +206,155 @@ listsContainer.addEventListener("change", async function (event) {
         select.disabled = false;
     }
 });
+
+// Search & Add Media from My Lists (without opening a list first)
+const searchAddMediaModal = document.getElementById("searchAddMediaModal");
+const searchAddMediaForm = document.getElementById("searchAddMediaForm");
+const searchMediaType = document.getElementById("searchMediaType");
+const searchMediaTitle = document.getElementById("searchMediaTitle");
+const searchMediaButton = document.getElementById("searchMediaButton");
+const searchMediaResults = document.getElementById("searchMediaResults");
+const searchDestinationList = document.getElementById("searchDestinationList");
+const searchAddMediaSubmit = document.getElementById("searchAddMediaSubmit");
+const searchAddMediaFeedback = document.getElementById("searchAddMediaFeedback");
+
+let selectedSearchMedia = null;
+let searchRequestNumber = 0;
+
+const searchEndpoints = {
+    "Movie": "/api/search/movies",
+    "TV Show": "/api/search/tv",
+    "Book": "/api/search/books",
+    "Game": "/api/search/games"
+};
+
+function clearSearchSelection() {
+    selectedSearchMedia = null;
+    searchAddMediaSubmit.disabled = true;
+    searchMediaResults.replaceChildren();
+    searchRequestNumber += 1; // Ignore older search responses
+}
+
+function updateDestinationLists() {
+    searchDestinationList.replaceChildren();
+    const cards = listsContainer.querySelectorAll("[data-list-id]");
+    for (const card of cards) {
+        const option = document.createElement("option");
+        option.value = card.dataset.listId;
+        option.textContent = card.querySelector("h5")?.textContent || "Untitled list";
+        searchDestinationList.appendChild(option);
+    }
+    const hasLists = searchDestinationList.options.length > 0;
+    searchDestinationList.disabled = !hasLists;
+    searchAddMediaSubmit.disabled = !hasLists || !selectedSearchMedia;
+    if (!hasLists) searchAddMediaFeedback.textContent = "Create a list first, then add media to it.";
+}
+
+searchAddMediaModal.addEventListener("show.bs.modal", function () {
+    searchAddMediaForm.reset();
+    searchAddMediaFeedback.textContent = "";
+    clearSearchSelection();
+    updateDestinationLists();
+});
+searchMediaType.addEventListener("change", function () {
+    searchMediaTitle.value = "";
+    searchAddMediaFeedback.textContent = "";
+    clearSearchSelection();
+});
+searchMediaTitle.addEventListener("input", clearSearchSelection);
+
+searchMediaButton.addEventListener("click", async function () {
+    const query = searchMediaTitle.value.trim();
+    const medium = searchMediaType.value;
+    clearSearchSelection();
+    if (!query) {
+        searchMediaResults.textContent = "Please enter a title.";
+        return;
+    }
+    const requestNumber = searchRequestNumber;
+    searchMediaResults.textContent = "Searching...";
+    searchMediaButton.disabled = true;
+    try {
+        const response = await fetch(searchEndpoints[medium] + "?query=" + encodeURIComponent(query));
+        if (!response.ok) throw new Error("Search request failed");
+        const results = await response.json();
+        if (requestNumber !== searchRequestNumber) return;
+        searchMediaResults.replaceChildren();
+        if (!Array.isArray(results) || !results.length) {
+            searchMediaResults.textContent = "No results found.";
+            return;
+        }
+        for (const item of results.slice(0, 5)) {
+            const title = medium === "Book" ? item.title : medium === "Game" || medium === "TV Show" ? item.name : item.title;
+            const rawYear = medium === "Book" ? item.first_publish_year
+                : medium === "Game" ? item.released
+                    : medium === "TV Show" ? item.first_air_date : item.release_date;
+            const year = rawYear ? String(rawYear).slice(0, 4) : "Unknown year";
+            const externalId = medium === "Book" ? item.key : item.id;
+            if (!title || externalId === undefined || externalId === null) continue;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "btn btn-outline-secondary d-block w-100 mb-2 text-start";
+            button.textContent = `${title} (${year})`;
+            button.addEventListener("click", function () {
+                selectedSearchMedia = { title, medium, externalId: String(externalId) };
+                searchMediaTitle.value = title;
+                searchMediaResults.textContent = `Selected: ${title} (${year})`;
+                searchAddMediaSubmit.disabled = searchDestinationList.disabled;
+            });
+            searchMediaResults.appendChild(button);
+        }
+        if (!searchMediaResults.children.length) searchMediaResults.textContent = "No usable results found.";
+    } catch (error) {
+        if (requestNumber === searchRequestNumber) {
+            console.error(error);
+            searchMediaResults.textContent = "Could not search for media. Please try again.";
+        }
+    } finally {
+        searchMediaButton.disabled = false;
+    }
+});
+searchMediaTitle.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        searchMediaButton.click();
+    }
+});
+
+searchAddMediaForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!selectedSearchMedia || searchDestinationList.disabled) {
+        searchAddMediaFeedback.textContent = "Select a search result and a list first.";
+        return;
+    }
+    const listId = Number(searchDestinationList.value);
+    if (!Number.isSafeInteger(listId) || listId < 1) return;
+    searchAddMediaSubmit.disabled = true;
+    searchAddMediaFeedback.textContent = "Saving...";
+    try {
+        const response = await fetch(`/api/lists/${listId}/media`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                title: selectedSearchMedia.title,
+                medium: selectedSearchMedia.medium,
+                external_id: selectedSearchMedia.externalId,
+                genre: document.getElementById("searchMediaGenre").value,
+                rating: Number(document.getElementById("searchMediaRating").value),
+                commentary: document.getElementById("searchMediaCommentary").value
+            })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+            searchAddMediaFeedback.textContent = result.message || "Could not add media.";
+            return;
+        }
+        // Reuse the existing list page to display the newly saved item.
+        window.location.assign(`/lists/${listId}`);
+    } catch (error) {
+        console.error(error);
+        searchAddMediaFeedback.textContent = "Could not connect to the server.";
+    } finally {
+        searchAddMediaSubmit.disabled = !selectedSearchMedia;
+    }
+});

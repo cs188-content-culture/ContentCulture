@@ -8,7 +8,7 @@ def search_books(query):
 
     params = {
         "title": query,
-        "fields": "key,title,author_name,first_publish_year",
+        "fields": "key,title,author_name,first_publish_year, cover_i",
         "limit": 5
     }
 

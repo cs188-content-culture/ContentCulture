@@ -102,7 +102,31 @@ searchMovieButton.addEventListener("click", async function () {
                     : "Unknown year";
             }
 
-            button.textContent = title + " (" + year + ")";
+
+            // Display an image beside the search result
+            const resultImage = document.createElement("img");
+            let imageUrl = null;
+
+            if (medium === "Book" && item.cover_i) {
+                imageUrl =
+                    `https://covers.openlibrary.org/b/id/${item.cover_i}-M.jpg`;
+            } else if (medium === "Game" && item.background_image) {
+                imageUrl = item.background_image;
+            }
+
+            if (imageUrl) {
+                resultImage.src = imageUrl;
+                resultImage.alt = "";
+                resultImage.className = "search-result-image";
+                resultImage.loading = "lazy";
+                button.appendChild(resultImage);
+            }
+
+            // Display the title and year
+            const resultTitle = document.createElement("span");
+            resultTitle.textContent = title + " (" + year + ")";
+            button.appendChild(resultTitle);
+
 
             button.addEventListener("click", function () {
                 selectedMovie = item;

@@ -21,33 +21,45 @@
 
     <!-- Main content -->
     <main class="container py-5">
-
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1>
-                    {% if display_name %}
-                    {{ display_name }}'s Lists
-                    {% else %}
-                    My Lists
-                    {% endif %}
-                </h1>
-                <p class="lead">
-                    Organize your favorite movies, books, games, and TV shows.
-                </p>
-            </div>
-
-            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createListModal">
-                + Create List
+        <!-- Explore public lists -->
+        <div class="d-flex justify-content-end mb-3">
+            <button href="/explore" class="btn btn-outline-light btn-sm">
+                Explore Public Lists
             </button>
-
         </div>
 
-        <!-- Feedback message -->
-        <div id="listSuccess" class="alert alert-success d-none" role="status">
-            List created successfully!
+        <!-- My Lists heading -->
+        <div class="mb-4">
+            <h1>
+                {% if display_name %}
+                {{ display_name }}'s Lists
+                {% else %}
+                My Lists
+                {% endif %}
+            </h1>
         </div>
 
-        <p><a href="/explore" class="btn btn-outline-light">Explore Public Lists</a></p>
+        <!-- Collection actions -->
+        <section class="media-card mb-4">
+            <h5>Manage Your Collections</h5>
+
+            <p>
+                Create a new list or search for media to add to an existing one.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createListModal">
+                    + Create List
+                </button>
+
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal"
+                    data-bs-target="#searchAddMediaModal">
+                    + Add Media
+                </button>
+
+            </div>
+        </section>
 
         <!-- List cards -->
         <div class="row g-3" id="listsContainer">
@@ -93,6 +105,97 @@
 
     <!-- Create List popup -->
     {% include "create_list_modal.html" %}
+
+    <!-- Search & Add Media popup for choosing any of your lists -->
+    <div class="modal fade" id="searchAddMediaModal" tabindex="-1" aria-labelledby="searchAddMediaTitle"
+        aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="searchAddMediaTitle">Search &amp; Add Media</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="searchAddMediaForm">
+                        <div class="mb-3">
+                            <label for="searchMediaType" class="form-label"> 1. Media type <span
+                                    class="text-danger">*</span></label>
+                            <select id="searchMediaType" class="form-select" required>
+                                <option value="Movie">Movie</option>
+                                <option value="TV Show">TV Show</option>
+                                <option value="Book">Book</option>
+                                <option value="Game">Game</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="searchMediaTitle" class="form-label">
+                                2. Search title <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input id="searchMediaTitle" class="form-control" type="search"
+                                    placeholder="Enter a title" autocomplete="off" required>
+                                <button id="searchMediaButton" class="btn btn-outline-primary"
+                                    type="button">Search</button>
+                            </div>
+                            <div id="searchMediaResults" class="mt-2" aria-live="polite"></div>
+                        </div>
+                        <div class="mb-3">
+                            <!-- Destination list -->
+                            <label for="searchDestinationList" class="form-label">
+                                3. Choose a list <span class="text-danger">*</span>
+                            </label>
+                            <select id="searchDestinationList" class="form-select" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="searchMediaGenre" class="form-label">
+                                4. Genre <span class="text-danger">*</span>
+                            </label>
+                            <select id="searchMediaGenre" class="form-select" required>
+                                <option value="" selected disabled>Select a genre</option>
+                                <option value="Horror">Horror</option>
+                                <option value="Comedy">Comedy</option>
+                                <option value="Romance">Romance</option>
+                                <option value="Action">Action</option>
+                                <option value="Thriller">Thriller</option>
+                                <option value="Adventure">Adventure</option>
+                                <option value="Drama">Drama</option>
+                                <option value="Crime">Crime</option>
+                                <option value="Mystery">Mystery</option>
+                                <option value="Sci-Fi">Sci-Fi</option>
+                                <option value="Fantasy">Fantasy</option>
+                                <option value="Historical">Historical</option>
+                                <option value="Non-Fiction">Non-Fiction</option>
+                                <option value="Holiday">Holiday</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="searchMediaRating" class="form-label">
+                                5. Rating <span class="text-danger">*</span>
+                            </label>
+                            <select id="searchMediaRating" class="form-select" required>
+                                <option value="5">5/5</option>
+                                <option value="4">4/5</option>
+                                <option value="3">3/5</option>
+                                <option value="2">2/5</option>
+                                <option value="1">1/5</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="searchMediaCommentary" class="form-label">Commentary</label>
+                            <textarea id="searchMediaCommentary" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button id="searchAddMediaSubmit" class="btn btn-primary" type="submit" disabled>
+                            Add to List
+                        </button>
+                        <p id="searchAddMediaFeedback" class="mt-2 small" role="status" aria-live="polite"></p>
+                        <p class="small text-muted">
+                            <span class="text-danger">*</span> Required fields
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Bootstrap JavaScript -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">

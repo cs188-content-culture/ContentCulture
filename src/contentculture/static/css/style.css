@@ -366,4 +366,27 @@ h1 {
     }
 }
 
-/* Accessibility: animation is also disabled by JavaScript for reduced motion */
+/* Media search result images */
+.search-result-image {
+    width: 55px;
+    height: 75px;
+    object-fit: cover;
+    border-radius: 5px;
+    margin-right: 12px;
+    vertical-align: middle;
+}
+
+
+
+/* Book covers and game artwork */
+.saved-media-image {
+    display: block;
+    width: 100%;
+    height: 200px;
+    object-fit: contain;
+    object-position: center;
+    padding: 10px;
+    margin: 12px 0;
+    border-radius: 8px;
+    background-color: #1b2229;
+}
