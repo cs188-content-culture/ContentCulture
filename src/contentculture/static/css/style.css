@@ -114,6 +114,18 @@ h1 {
     border-bottom: 2px solid #0d6efd;
 }
 
+.navbar-logo {
+    display: block;
+    width: auto;
+    height: 38px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.navbar-brand {
+    white-space: nowrap;
+}
+
 /* Category labels on list cards */
 .media-category {
     display: inline-block;

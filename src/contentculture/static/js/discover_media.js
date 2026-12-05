@@ -174,8 +174,7 @@
         heading.textContent = category.name;
         viewport.textContent = `Loading ${category.name.toLowerCase()}...`;
 
-
-        // Show the correct data-source information.
+        // Show the data-source information.
         if (source) {
             const isTMDB = category.medium === 'movie' ||
                 category.medium === 'tv';
@@ -191,7 +190,6 @@
                     'Artwork provided by Open Library and RAWG.';
             }
         }
-
 
         updateIndicators();
 

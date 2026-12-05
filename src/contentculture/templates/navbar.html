@@ -2,8 +2,13 @@
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
 
-        <!-- Website name -->
-        <a class="navbar-brand" href="/">Content Culture</a>
+
+        <!-- Website logo and name -->
+        <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+            <img src="{{ url_for('static', filename='images/content_culture_logo.png') }}" alt="" class="navbar-logo">
+            <span>Content Culture</span>
+        </a>
+
 
         <!-- Navigation links and account buttons -->
         <div class="d-flex align-items-center gap-3">
