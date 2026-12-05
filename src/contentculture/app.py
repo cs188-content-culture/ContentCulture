@@ -292,6 +292,60 @@ def delete_list_api(list_id):
     return jsonify({"message": "List deleted successfully!"}), 200
 
 
+def update_media_api(list_id, media_id):
+    """Update the genre, rating, and commentary of saved media."""
+
+    # Make sure the user is logged in
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"message": "Please log in first."}), 401
+
+    # Get the updated information from the Edit Media popup
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"message": "Invalid media information."}), 400
+
+    genre = data.get("genre")
+    rating = data.get("rating")
+    commentary = data.get("commentary", "")
+
+    # Check that the genre is valid
+    valid_genres = (
+        "Horror", "Comedy", "Romance", "Action",
+        "Thriller", "Adventure", "Drama", "Crime",
+        "Mystery", "Sci-Fi", "Fantasy", "Historical",
+        "Non-Fiction", "Holiday"
+    )
+
+    if genre not in valid_genres:
+        return jsonify({"message": "Invalid genre."}), 400
+
+    # Rating must be a whole number from 1 to 5
+    if type(rating) is not int or rating not in range(1, 6):
+        return jsonify({"message": "Rating must be between 1 and 5."}), 400
+
+    # Commentary is optional, but must fit in the database
+    if not isinstance(commentary, str) or len(commentary) > 255:
+        return jsonify({"message": "Commentary is too long."}), 400
+
+    # Save the changes in the database
+    updated = get_db().update_media(
+        list_id,
+        media_id,
+        user_id,
+        genre,
+        rating,
+        commentary
+    )
+
+    if not updated:
+        return jsonify({"message": "Media not found."}), 404
+
+    return jsonify({"message": "Media updated successfully!"}), 200
+
+
 def delete_media_api(list_id, media_id):
     """Delete one media item from the user's list."""
 
@@ -356,6 +410,7 @@ def setup_routes(app):
     app.route("/api/trending/lists")(trending_public_lists_api)
     app.route("/api/discover")(recent_public_media_api)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
+    app.route("/api/lists/<int:list_id>/media/<int:media_id>", methods=["PATCH"])(update_media_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>",
               methods=["DELETE"])(delete_media_api)
     app.route("/explore")(show_public_lists)

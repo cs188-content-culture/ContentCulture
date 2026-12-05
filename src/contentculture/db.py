@@ -395,6 +395,43 @@ class Database:
             }
             for row in rows
         ]
+
+    
+    def update_media(self, list_id, media_id, user_id,
+                     genre, rating, commentary):
+        """Update media belonging to one of the user's lists."""
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE Media
+                SET genre = ?,
+                    rating = ?,
+                    commentary = ?
+                OUTPUT INSERTED.mediaid
+                WHERE mediaid = ?
+                    AND userid = ?
+                    AND EXISTS (
+                        SELECT 1
+                        FROM ListItems
+                        JOIN Lists
+                            ON ListItems.listid = Lists.listid
+                        WHERE ListItems.mediaid = Media.mediaid
+                            AND Lists.listid = ?
+                            AND Lists.userid = ?
+                    )
+                """,
+                (genre, rating, commentary,
+                 media_id, user_id, list_id, user_id)
+            )
+
+            updated = cursor.fetchone() is not None
+
+        if updated:
+            self.connection.commit()
+
+        return updated
+
     
     def delete_media(self, list_id, media_id, user_id):
         """Remove one media item from a list owned by the user."""

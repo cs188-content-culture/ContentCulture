@@ -220,6 +220,10 @@ addMediaForm.addEventListener("submit", async function (event) {
     column.className = "col-md-4";
     column.dataset.mediaId = savedMediaId;
     column.dataset.medium = medium;
+    column.dataset.genre = genre;
+    column.dataset.rating = rating;
+    column.dataset.commentary = commentary;
+
 
     // Create the card
     const card = document.createElement("div");
@@ -255,7 +259,22 @@ addMediaForm.addEventListener("submit", async function (event) {
         "btn btn-outline-danger btn-sm delete-media-btn mt-3";
     deleteButton.textContent = "Delete Media";
 
-    card.appendChild(deleteButton);
+
+    // Buttons for editing and deleting saved media
+    const actions = document.createElement("div");
+    actions.className = "d-flex gap-2 mt-3";
+
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "btn btn-outline-light btn-sm edit-media-btn";
+    editButton.textContent = "Edit Media";
+
+    // Delete button already exists above this section
+    deleteButton.classList.remove("mt-3");
+
+    actions.append(editButton, deleteButton);
+    card.appendChild(actions);
+
 
     // Add the card to the page
     column.appendChild(card);
@@ -327,7 +346,6 @@ mediaFilter.addEventListener("change", function () {
         }
     });
 });
-
 
 // Handle Delete Media button clicks
 const mediaContainer = document.getElementById("mediaContainer");
@@ -404,3 +422,116 @@ mediaContainer.addEventListener("click", async function (event) {
         }
     }
 });
+
+
+// Handle Edit Media button clicks
+
+// Find the Edit Media popup and form
+const editMediaModal = document.getElementById("editMediaModal");
+const editMediaForm = document.getElementById("editMediaForm");
+
+// Remember which media card is being edited
+let editingMediaCard = null;
+
+// Open the popup when an Edit Media button is clicked
+mediaContainer.addEventListener("click", function (event) {
+    const editButton = event.target.closest(".edit-media-btn");
+
+    if (!editButton) return;
+
+    // Find the media card connected to this button
+    editingMediaCard = editButton.closest("[data-media-id]");
+
+    if (!editingMediaCard) return;
+
+    // Read the currently saved information
+    const title = editingMediaCard.querySelector("h5").textContent;
+
+    const genre = editingMediaCard.dataset.genre;
+    const rating = editingMediaCard.dataset.rating;
+    const commentary = editingMediaCard.dataset.commentary || "";
+
+    // Fill in the popup
+    document.getElementById("editMediaTitle").value = title;
+    document.getElementById("editMediaGenre").value = genre;
+    document.getElementById("editMediaRating").value = rating;
+    document.getElementById("editMediaCommentary").value = commentary;
+
+    // Display the popup
+    bootstrap.Modal.getOrCreateInstance(editMediaModal).show();
+});
+
+// Save the edited information
+editMediaForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (!editingMediaCard) return;
+
+    const listId = mediaContainer.dataset.listId;
+    const mediaId = editingMediaCard.dataset.mediaId;
+
+    const genre = document.getElementById("editMediaGenre").value;
+    const rating = Number(document.getElementById("editMediaRating").value);
+    const commentary = document.getElementById("editMediaCommentary").value;
+
+    const saveButton = editMediaForm.querySelector('button[type="submit"]');
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+        // Send the changes to Flask
+        const response = await fetch(
+            `/api/lists/${listId}/media/${mediaId}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    genre: genre,
+                    rating: rating,
+                    commentary: commentary
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Could not update media.");
+            return;
+        }
+
+        // Update the card's saved information
+        editingMediaCard.dataset.genre = genre;
+        editingMediaCard.dataset.rating = rating;
+        editingMediaCard.dataset.commentary = commentary;
+
+        // Update the displayed text
+        const details = editingMediaCard.querySelectorAll(".media-card p");
+
+        details[0].textContent = "Genre: " + genre;
+        details[1].textContent = "Rating: " + rating + "/5";
+        details[2].textContent = "Commentary: " + (commentary || "None");
+
+        // Close the popup
+        bootstrap.Modal.getInstance(editMediaModal).hide();
+
+        // Show a success message
+        const success = document.getElementById("mediaSuccess");
+        success.textContent = "Media updated successfully!";
+        success.classList.remove("d-none");
+
+        editingMediaCard = null;
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not save changes. Please try again.");
+
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
+    }
+});
+
