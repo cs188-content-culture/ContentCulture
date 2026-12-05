@@ -90,6 +90,31 @@ class Database:
         self.connection.commit()
         return list_id
 
+    
+    def update_list(self, list_id, user_id, name, description):
+        """Update the name and description of a list owned by the user."""
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE Lists
+                SET title = ?,
+                    description = ?
+                OUTPUT INSERTED.listid
+                WHERE listid = ?
+                    AND userid = ?
+                """,
+                (name, description, list_id, user_id)
+            )
+
+            updated = cursor.fetchone() is not None
+
+        if updated:
+            self.connection.commit()
+
+        return updated
+
+
     def delete_list(self, list_id, user_id):
         """Delete a list owned by the logged-in user."""
 

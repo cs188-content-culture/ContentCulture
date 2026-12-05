@@ -59,11 +59,18 @@ createListForm.addEventListener("submit", async function (event) {
                 <option value="public">Public</option>
             </select>
         </div>
+        <!-- List actions -->
+        <div class="d-flex gap-2 mt-3">
+            <button type="button"
+                    class="btn btn-outline-light btn-sm edit-list-btn">
+                Edit List
+            </button>
 
-        <button type="button"
-                class="btn btn-outline-danger btn-sm delete-list-btn mt-3">
-            Delete List
-        </button>
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm delete-list-btn">
+                Delete List
+            </button>
+        </div>
     </div>
     `;
 
@@ -356,5 +363,100 @@ searchAddMediaForm.addEventListener("submit", async function (event) {
         searchAddMediaFeedback.textContent = "Could not connect to the server.";
     } finally {
         searchAddMediaSubmit.disabled = !selectedSearchMedia;
+    }
+});
+
+// Find the Edit List popup and form
+const editListModal = document.getElementById("editListModal");
+const editListForm = document.getElementById("editListForm");
+
+// Remember which list is being edited
+let editingListCard = null;
+
+// Open the popup when an Edit List button is clicked
+listsContainer.addEventListener("click", function (event) {
+    const editButton = event.target.closest(".edit-list-btn");
+
+    if (!editButton) return;
+
+    // Find the selected list card
+    editingListCard = editButton.closest("[data-list-id]");
+
+    if (!editingListCard) return;
+
+    // Read the current name and description
+    const name = editingListCard.querySelector("h5").textContent.trim();
+    const description =
+        editingListCard.querySelector(".list-description").textContent.trim();
+
+    // Fill in the popup
+    document.getElementById("editListName").value = name;
+    document.getElementById("editListDescription").value = description;
+
+    // Show the popup
+    bootstrap.Modal.getOrCreateInstance(editListModal).show();
+});
+
+// Save the edited list information
+editListForm.addEventListener("submit", async function (event) {
+    event.preventDefault();
+
+    if (!editingListCard) return;
+
+    const listId = editingListCard.dataset.listId;
+    const name = document.getElementById("editListName").value.trim();
+    const description = document.getElementById("editListDescription").value.trim();
+
+    if (!name) {
+        alert("Please enter a list name.");
+        return;
+    }
+
+    const saveButton = editListForm.querySelector('button[type="submit"]');
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+        // Send the changes to Flask
+        const response = await fetch(`/api/lists/${listId}`, {
+            method: "PATCH",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                name: name,
+                description: description
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            alert(result.message || "Could not update list.");
+            return;
+        }
+
+        // Update the list card without refreshing
+        editingListCard.querySelector("h5").textContent = name;
+        editingListCard.querySelector(".list-description").textContent = description;
+
+        // Close the popup
+        bootstrap.Modal.getInstance(editListModal).hide();
+
+        // Show a success message
+        const success = document.getElementById("listSuccess");
+        success.textContent = "List updated successfully!";
+        success.classList.remove("d-none");
+
+        editingListCard = null;
+
+    } catch (error) {
+        console.error(error);
+        alert("Could not save list changes. Please try again.");
+
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
     }
 });

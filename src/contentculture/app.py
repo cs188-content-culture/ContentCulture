@@ -276,6 +276,53 @@ def trending_api():
     return jsonify(results)
 
 
+def update_list_api(list_id):
+    """Update the name and description of a list."""
+
+    # Make sure the user is logged in
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return jsonify({"message": "Please log in first."}), 401
+
+    # Get the information from the Edit List popup
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"message": "Invalid list information."}), 400
+
+    name = data.get("name")
+    description = data.get("description", "")
+
+    # Check that both fields contain valid text
+    if not isinstance(name, str) or not isinstance(description, str):
+        return jsonify({"message": "Invalid list information."}), 400
+
+    name = name.strip()
+    description = description.strip()
+
+    # Match the limits used when creating a list
+    if not name or len(name) > 100 or len(description) > 255:
+        return jsonify({"message": "Invalid list name or description."}), 400
+
+    # Update only lists owned by the logged-in user
+    updated = get_db().update_list(
+        list_id,
+        user_id,
+        name,
+        description
+    )
+
+    if not updated:
+        return jsonify({"message": "List not found."}), 404
+
+    return jsonify({
+        "message": "List updated successfully!",
+        "name": name,
+        "description": description
+    }), 200
+
+
 def delete_list_api(list_id):
     """Delete a list owned by the logged-in user."""
 
@@ -410,6 +457,7 @@ def setup_routes(app):
     app.route("/api/trending/lists")(trending_public_lists_api)
     app.route("/api/discover")(recent_public_media_api)
     app.route("/api/lists/<int:list_id>", methods=["DELETE"])(delete_list_api)
+    app.route("/api/lists/<int:list_id>", methods=["PATCH"])(update_list_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>", methods=["PATCH"])(update_media_api)
     app.route("/api/lists/<int:list_id>/media/<int:media_id>",
               methods=["DELETE"])(delete_media_api)

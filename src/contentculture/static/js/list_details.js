@@ -534,4 +534,3 @@ editMediaForm.addEventListener("submit", async function (event) {
         saveButton.textContent = "Save Changes";
     }
 });
-
