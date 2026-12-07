@@ -82,8 +82,7 @@ def get_trending():
 
     results = response.json()["results"]
 
-    # Only include movies and TV shows, not people
-    return [
-        item for item in results
-        if item.get("media_type") in ("movie", "tv")
-    ][:6]
+    movies = [item for item in results if item.get("media_type") == "movie"][:6]
+    tv_shows = [item for item in results if item.get("media_type") == "tv"][:6]
+
+    return movies + tv_shows
