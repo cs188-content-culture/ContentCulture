@@ -13,9 +13,18 @@
 
     function getImage(medium, title) {
         const key = `${medium}:${normalized(title)}`;
+
         if (!cache.has(key)) {
             cache.set(key, (async () => {
-                const endpoint = medium === 'Book' ? '/api/search/books' : '/api/search/games';
+                const endpoints = {
+                    'Book': '/api/search/books',
+                    'Game': '/api/search/games',
+                    'Movie': '/api/search/movies',
+                    'TV Show': '/api/search/tv'
+                };
+
+                const endpoint = endpoints[medium];
+
                 const response = await fetch(`${endpoint}?query=${encodeURIComponent(title)}`);
                 if (!response.ok) return null;
                 const results = await response.json();
@@ -27,8 +36,19 @@
                     if (!Number.isSafeInteger(coverId) || coverId <= 0) return null;
                     return `https://covers.openlibrary.org/b/id/${coverId}-M.jpg?default=false`;
                 }
+                if (medium === 'Movie' || medium === 'TV Show') {
+                    const posterPath = match.poster_path;
+
+                    if (typeof posterPath !== 'string' || !posterPath.startsWith('/')) {
+                        return null;
+                    }
+
+                    return `https://image.tmdb.org/t/p/w342${posterPath}`;
+                }
+
                 const url = match.background_image;
                 if (typeof url !== 'string') return null;
+
                 try {
                     const parsed = new URL(url);
                     return parsed.protocol === 'https:' ? url : null;
@@ -54,7 +74,7 @@
     function enhance(card) {
         if (processed.has(card)) return;
         const medium = card.querySelector('.media-category')?.textContent.trim();
-        if (medium !== 'Book' && medium !== 'Game') return;
+        if (!['Book', 'Game', 'Movie', 'TV Show'].includes(medium)) return;
         const title = card.querySelector('h5')?.textContent.trim();
         if (!title) return;
         processed.add(card);
@@ -63,10 +83,10 @@
             if (!url || !card.isConnected || card.querySelector('.saved-media-image')) return;
             const img = document.createElement('img');
             img.className = 'saved-media-image';
-            img.alt = `${title} ${medium === 'Book' ? 'cover' : 'artwork'}`;
+            img.alt = `${title} artwork`;
             img.loading = 'lazy';
             img.referrerPolicy = 'no-referrer';
-            // Assign the image URL returned by Open Library or RAWG
+            // Assign the image URL returned by the matching media API
             img.src = url;
             img.addEventListener('error', () => img.remove(), { once: true });
             // Put image above title, below category label.
